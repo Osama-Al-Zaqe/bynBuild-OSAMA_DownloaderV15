@@ -1,0 +1,57 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      # يحافظ على نفس مفتاح التوقيع بين عمليات البناء حتى يمكن تحديث التطبيق
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
+      # خطوط اختيارية لشاشة المظهر: تُنزّل إن أمكن، وإذا فشل أي ملف يُتجاهل ويبقى البناء سليمًا
+      - name: Optional fonts
+        continue-on-error: true
+        run: |
+          mkdir -p app/src/main/res/font
+          base="https://github.com/google/fonts/raw/main/ofl"
+          get() {
+            out="app/src/main/res/font/$1.ttf"
+            if curl -fsSL --retry 2 --max-time 60 -o "$out" "$2"; then
+              magic=$(head -c 4 "$out" | od -An -tx1 | tr -d ' \n')
+              size=$(stat -c %s "$out")
+              if { [ "$magic" = "00010000" ] || [ "$magic" = "4f54544f" ]; } && [ "$size" -gt 20000 ]; then
+                echo "font ok: $1 ($size bytes)"
+                return 0
+              fi
+            fi
+            rm -f "$out"
+            echo "font skipped: $1"
+          }
+          get almarai "$base/almarai/Almarai-Regular.ttf" || true
+          get almarai_bold "$base/almarai/Almarai-Bold.ttf" || true
+          get tajawal "$base/tajawal/Tajawal-Regular.ttf" || true
+          get tajawal_bold "$base/tajawal/Tajawal-Bold.ttf" || true
+          get cairo "$base/cairo/Cairo%5Bslnt%2Cwght%5D.ttf" || true
+          get alexandria "$base/alexandria/Alexandria%5Bwght%5D.ttf" || true
+          get readex "$base/readexpro/ReadexPro%5BHEXP%2Cwght%5D.ttf" || true
+          ls -la app/src/main/res/font || true
+      - name: Build APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OsamaDownloader-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace

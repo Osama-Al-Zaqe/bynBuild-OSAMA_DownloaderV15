@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_bg">#1565C0</color>
+    <color name="ic_bg_green">#013A2C</color>
+    <color name="ic_bg_blue">#013997</color>
+    <color name="ic_bg_violet">#6144B6</color>
+    <color name="ic_bg_sunset">#DA5F5D</color>
+    <color name="ic_bg_neon">#1F343F</color>
+    <color name="ic_bg_gold">#29292C</color>
+    <color name="ic_bg_pink">#C3457B</color>
+    <color name="ic_bg_teal">#29908F</color>
+    <color name="ic_bg_indigo">#4944A9</color>
+    <color name="ic_bg_graphite">#394150</color>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
